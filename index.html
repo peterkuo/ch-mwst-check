@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="CH MWST / VAT Calculator (Switzerland) — split net and gross prices across 8.1%, 2.6%, and 3.8% Swiss VAT rates and check the CHF 100,000 mandatory registration threshold offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="CH MWST / VAT Calculator">
+  <meta property="og:description" content="Swiss VAT (8.1%, 2.6%, 3.8%) net/gross split and CHF 100k mandatory registration threshold check offline.">
+  <title>CH MWST / VAT Calculator</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">CH MWST / VAT</strong>
+          <span class="region-badge" data-text="regionBadge">CH Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span id="heroLabel" class="label" data-text="heroNetLabel">Net amount (excl. MWST)</span>
+        <span id="ratePill" class="rate-pill" dir="ltr">8.1%</span>
+      </div>
+      <div class="hero-metric">
+        <output id="primaryAmount" dir="ltr">CHF 100.00</output>
+        <span id="vatInline" class="sub-metric num" dir="ltr">MWST 8.1%: CHF 8.10</span>
+      </div>
+
+      <div class="ratio-bar" aria-hidden="true">
+        <div id="barNet" class="ratio-net"></div>
+        <div id="barVat" class="ratio-vat"></div>
+      </div>
+
+      <div class="breakdown-grid">
+        <div class="bd-cell">
+          <span data-text="bdNet">Net (excl.)</span>
+          <strong id="bdNet" class="num" dir="ltr">CHF 100.00</strong>
+        </div>
+        <div class="bd-cell">
+          <span id="bdVatLabel">MWST (8.1%)</span>
+          <strong id="bdVat" class="num accent-text" dir="ltr">CHF 8.10</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdGross">Gross (incl.)</span>
+          <strong id="bdGross" class="num" dir="ltr">CHF 108.10</strong>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label" data-text="modeLabel">Calculation direction</span>
+        <div class="mode-row" role="group">
+          <button type="button" class="mode-btn" data-mode="grossToNet" data-text="modeGrossToNet">Gross → Net (Incl. → Excl.)</button>
+          <button type="button" class="mode-btn" data-mode="netToGross" data-text="modeNetToGross">Net → Gross (Excl. → Incl.)</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label" data-text="rateLabel">Swiss VAT rate (2025–2026)</span>
+        <div class="rate-grid" role="group">
+          <button type="button" class="seg-btn" data-rate="8.1">
+            <strong data-text="rate81">8.1%</strong>
+            <small data-text="rate81Sub">Standard</small>
+          </button>
+          <button type="button" class="seg-btn" data-rate="2.6">
+            <strong data-text="rate26">2.6%</strong>
+            <small data-text="rate26Sub">Reduced</small>
+          </button>
+          <button type="button" class="seg-btn" data-rate="3.8">
+            <strong data-text="rate38">3.8%</strong>
+            <small data-text="rate38Sub">Lodging</small>
+          </button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="amount" class="label" data-text="amountLabel">Amount (CHF)</label>
+        <div class="stepper">
+          <button id="amountDown" type="button" aria-label="-10">−10</button>
+          <input id="amount" type="number" inputmode="decimal" min="0" max="100000000" step="0.05" value="108.10">
+          <button id="amountUp" type="button" aria-label="+10">+10</button>
+        </div>
+        <div class="preset-row" role="group" aria-label="Preset amounts">
+          <button type="button" class="pill-sm" data-preset="100">100</button>
+          <button type="button" class="pill-sm" data-preset="500">500</button>
+          <button type="button" class="pill-sm" data-preset="1000">1'000</button>
+          <button type="button" class="pill-sm" data-preset="5000">5'000</button>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="copySplit" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySplit">Copy split</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+    </section>
+
+    <section class="card threshold-card">
+      <div class="hero-head">
+        <h2 id="thresholdTitle" class="card-title" data-text="thresholdTitle">CHF 100k Registration Check</h2>
+        <span id="thresholdStatusPill" class="status-pill" data-status="exempt">Below threshold</span>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="thresholdSvg" viewBox="0 0 640 94" role="img" aria-label="CHF 100,000 VAT registration threshold meter"></svg>
+      </div>
+
+      <div class="hero-foot">
+        <div>
+          <span id="thresholdHeadroomLabel" class="muted">Headroom to CHF 100,000</span>
+          <strong id="thresholdHeadroomValue" class="num block-val" dir="ltr">CHF 28,000</strong>
+        </div>
+        <span id="thresholdPct" class="muted num" dir="ltr">72.0%</span>
+      </div>
+
+      <div class="field">
+        <label for="turnover" class="label" data-text="turnoverLabel">Annual taxable turnover (CHF)</label>
+        <div class="stepper">
+          <button id="turnoverDown" type="button" aria-label="-5000">−5k</button>
+          <input id="turnover" type="number" inputmode="numeric" min="0" max="10000000" step="1000" value="72000">
+          <button id="turnoverUp" type="button" aria-label="+5000">+5k</button>
+        </div>
+        <input id="turnoverRange" type="range" min="0" max="150000" step="1000" value="72000" aria-label="Annual taxable turnover slider">
+      </div>
+
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <button id="share" type="button" class="btn-share">
+      <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+      <span data-text="share">Share</span>
+    </button>
+
+    <section class="help-section">
+      <h3 data-text="entityHeading">Threshold Entity Type</h3>
+      <div class="rule-list" role="group">
+        <button type="button" class="rule-btn" data-entity="standard" data-text="entityStandard">Standard business (CHF 100,000 / yr)</button>
+        <button type="button" class="rule-btn" data-entity="nonprofit" data-text="entityNonprofit">Non-profit sport / culture / charity (CHF 250,000 / yr)</button>
+      </div>
+      <p data-text="entityNote"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region, 2025–2026 Rates &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="ch-mwst-check.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=ch-mwst-check&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+</body>
+</html>
