@@ -53,3 +53,11 @@ node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs ch-mwst-check
 ## 已知限制與下一步
 - 本工具採 ESTV 2025–2026 年度標準稅率（8.1% / 2.6% / 3.8%）與 Art. 10 MWSTG 門檻（CHF 100k / 250k），未涵蓋 Saldo- / Pauschalsteuersätze（淨稅率法）或跨國個別免稅申報細節，結果區與「？」說明頁均已明示免責聲明。
 - 下一步：由「GH 發布員」依序排隊建倉、推送 `main`、啟用 Pages、線上煙霧驗收並投遞 `directory-queue`；日後轉正（移除 `Beta`）前補齊全 18 語系 UI 與 5 角色黑盒假人驗貨（Persona QA）。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T22:24:47.446Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/ch-mwst-check（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/ch-mwst-check/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs ch-mwst-check --sync --queue` 投遞至 `webApps` 待合批收錄。
