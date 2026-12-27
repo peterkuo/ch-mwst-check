@@ -33,6 +33,7 @@
 }
 
 * { box-sizing: border-box }
+[hidden] { display: none !important; }
 
 /* Keep the backdrop full-bleed and the header below the upper blur. */
 :root { --top-gap: 40px }
@@ -545,6 +546,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere }
   opacity: 0;
   transition: opacity .18s ease;
 }
+#toast:not(:popover-open):not(.show) { display: none }
 #toast:popover-open, #toast.show { opacity: 1 }
 #toast.has-action { pointer-events: auto }
 #undoBtn[hidden] { display: none }
@@ -763,7 +765,7 @@ SOFTWARE.</pre></details>
     <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
   </div>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -1301,14 +1303,14 @@ function render() {
   el('ratePill').textContent = state.rate.toFixed(1) + '%';
   el('primaryAmount').textContent = formatChf(split.primaryOutput, 2);
   el('vatInline').textContent = t.vatInline
-    .replace('{rate}', state.rate.toFixed(1))
+    .replaceAll('{rate}', state.rate.toFixed(1))
     .replace('{vat}', split.vat.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, "'"));
 
   el('barNet').style.width = split.netSharePct + '%';
   el('barVat').style.width = split.vatSharePct + '%';
 
   el('bdNet').textContent = formatChf(split.net, 2);
-  el('bdVatLabel').textContent = t.bdVat.replace('{rate}', state.rate.toFixed(1));
+  el('bdVatLabel').textContent = t.bdVat.replaceAll('{rate}', state.rate.toFixed(1));
   el('bdVat').textContent = formatChf(split.vat, 2);
   el('bdGross').textContent = formatChf(split.gross, 2);
 

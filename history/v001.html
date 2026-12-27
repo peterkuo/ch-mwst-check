@@ -1,0 +1,1512 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="CH MWST / VAT Calculator (Switzerland) — split net and gross prices across 8.1%, 2.6%, and 3.8% Swiss VAT rates and check the CHF 100,000 mandatory registration threshold offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="CH MWST / VAT Calculator">
+  <meta property="og:description" content="Swiss VAT (8.1%, 2.6%, 3.8%) net/gross split and CHF 100k mandatory registration threshold check offline.">
+  <title>CH MWST / VAT Calculator</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --ink: #252f28;
+  --muted: #5b665e;
+  --accent: #2f5746;
+  --accent-soft: #e6eee9;
+  --warn: #9a5b13;
+  --warn-soft: #fbf2e1;
+  --danger: #a63429;
+  --danger-soft: #faeae8;
+  --line: #e2e0d5;
+  --soft: #ebe8dd;
+  --radius: 14px;
+  --tap-min: 44px;
+  font: 100%/1.45 system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+* { box-sizing: border-box }
+
+/* Keep the backdrop full-bleed and the header below the upper blur. */
+:root { --top-gap: 40px }
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(40px, 6svh, 72px) }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 28px }
+}
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+}
+
+main {
+  width: min(100%, 44rem);
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.title-row strong {
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.region-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.ver-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  user-select: text;
+}
+
+.beta-tag { color: var(--muted); font-weight: 500 }
+.byline { color: var(--muted); opacity: 0.85 }
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+button, select, input[type="number"], #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  border: 0;
+  border-radius: 11px;
+  background: var(--soft);
+  color: inherit;
+  padding: 8px 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: none;
+  white-space: nowrap;
+  font-size: 0.94rem;
+}
+
+button:active { filter: brightness(0.92) }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 15px 16px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hero-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.card-title {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+
+.label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.rate-pill,
+.status-pill {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.status-pill[data-status="approaching"] { background: var(--warn-soft); color: var(--warn) }
+.status-pill[data-status="mandatory"] { background: var(--danger-soft); color: var(--danger) }
+
+.hero-metric {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+#primaryAmount {
+  font-size: clamp(2rem, 7vw, 2.85rem);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.sub-metric {
+  font-size: 0.94rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ratio-bar {
+  display: flex;
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--soft);
+}
+.ratio-net {
+  background: var(--accent);
+  transition: width .16s ease;
+}
+.ratio-vat {
+  background: #b85d43;
+  transition: width .16s ease;
+}
+
+.breakdown-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bd-cell {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.bd-cell span {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.bd-cell strong {
+  font-size: 0.94rem;
+  overflow-wrap: anywhere;
+}
+
+.num { font-variant-numeric: tabular-nums }
+.muted { color: var(--muted); font-size: 0.84rem }
+.accent-text { color: var(--accent) }
+.block-val { display: block; font-size: 1.02rem; margin-top: 2px }
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mode-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.mode-btn {
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 8px 10px;
+  min-height: 44px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  line-height: 1.25;
+}
+
+.mode-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.rate-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.seg-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 6px;
+  min-height: 52px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  text-align: center;
+}
+
+.seg-btn strong {
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.seg-btn small {
+  font-size: 0.74rem;
+  color: var(--muted);
+  line-height: 1.2;
+}
+
+.seg-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.seg-btn[aria-pressed="true"] small {
+  color: #e6eee9;
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.stepper button {
+  min-width: 50px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  background: var(--soft);
+}
+
+.stepper input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  cursor: text;
+}
+
+.preset-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.pill-sm {
+  min-height: 44px;
+  padding: 6px 8px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+  min-height: 36px;
+}
+
+.svg-wrap {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+#thresholdSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.hero-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.action-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.btn-secondary {
+  flex: 1 1 12rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 600;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  padding: 8px 14px;
+}
+
+.btn-ico {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+.disclaimer {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+@media (max-width: 560px) {
+  .mode-row { grid-template-columns: 1fr }
+  .breakdown-grid { grid-template-columns: 1fr }
+}
+
+/* Help dialog & template update/history/footer rules */
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #262d294d }
+dialog form { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+h2 { margin: 0 }
+h3 { margin: 1rem 0 .25rem; font-size: 1rem }
+p { margin-top: .25rem }
+
+.btn-share {
+  width: 100%;
+  margin-top: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 600;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+
+.help-section {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.rule-list {
+  display: grid;
+  gap: 6px;
+  margin-block: 8px;
+}
+
+.rule-btn {
+  text-align: start;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.rule-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+#offline { display: block; margin-top: 1rem; text-align: center; text-decoration: none }
+footer { border-top: 1px solid #d3d3c9; margin-top: 1.5rem; padding-top: 1rem; font-size: .92rem }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center }
+footer a, summary { color: var(--accent); cursor: pointer }
+pre { white-space: pre-wrap; overflow-wrap: anywhere }
+
+#update[hidden] { display: none }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--soft); overflow-wrap: anywhere; margin-top: 12px }
+#update:disabled { opacity: .6 }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: .94rem }
+#offline { overflow-wrap: anywhere }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line, #d3d3c9); overflow-wrap: anywhere }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer }
+#versions[open] { padding-bottom: 10px }
+#versions p { margin: 6px 0 12px; font-size: .94rem; line-height: 1.5 }
+.current-version { font-weight: 600 }
+#pastVersions { list-style: none; padding: 0; margin: 0 }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line, #d3d3c9); flex-wrap: wrap }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums }
+#pastVersions time { display: block; font-weight: 400; font-size: .85rem; color: var(--muted) }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--soft); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100% }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer }
+#versions [hidden] { display: none }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px }
+#pastVersions a:active { opacity: .72 }
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: .92rem;
+  max-width: min(92vw, 26rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+#toast:popover-open, #toast.show { opacity: 1 }
+#toast.has-action { pointer-events: auto }
+#undoBtn[hidden] { display: none }
+#undoBtn {
+  min-width: auto;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">CH MWST / VAT</strong>
+          <span class="region-badge" data-text="regionBadge">CH Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span id="heroLabel" class="label" data-text="heroNetLabel">Net amount (excl. MWST)</span>
+        <span id="ratePill" class="rate-pill" dir="ltr">8.1%</span>
+      </div>
+      <div class="hero-metric">
+        <output id="primaryAmount" dir="ltr">CHF 100.00</output>
+        <span id="vatInline" class="sub-metric num" dir="ltr">MWST 8.1%: CHF 8.10</span>
+      </div>
+
+      <div class="ratio-bar" aria-hidden="true">
+        <div id="barNet" class="ratio-net"></div>
+        <div id="barVat" class="ratio-vat"></div>
+      </div>
+
+      <div class="breakdown-grid">
+        <div class="bd-cell">
+          <span data-text="bdNet">Net (excl.)</span>
+          <strong id="bdNet" class="num" dir="ltr">CHF 100.00</strong>
+        </div>
+        <div class="bd-cell">
+          <span id="bdVatLabel">MWST (8.1%)</span>
+          <strong id="bdVat" class="num accent-text" dir="ltr">CHF 8.10</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdGross">Gross (incl.)</span>
+          <strong id="bdGross" class="num" dir="ltr">CHF 108.10</strong>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label" data-text="modeLabel">Calculation direction</span>
+        <div class="mode-row" role="group">
+          <button type="button" class="mode-btn" data-mode="grossToNet" data-text="modeGrossToNet">Gross → Net (Incl. → Excl.)</button>
+          <button type="button" class="mode-btn" data-mode="netToGross" data-text="modeNetToGross">Net → Gross (Excl. → Incl.)</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label" data-text="rateLabel">Swiss VAT rate (2025–2026)</span>
+        <div class="rate-grid" role="group">
+          <button type="button" class="seg-btn" data-rate="8.1">
+            <strong data-text="rate81">8.1%</strong>
+            <small data-text="rate81Sub">Standard</small>
+          </button>
+          <button type="button" class="seg-btn" data-rate="2.6">
+            <strong data-text="rate26">2.6%</strong>
+            <small data-text="rate26Sub">Reduced</small>
+          </button>
+          <button type="button" class="seg-btn" data-rate="3.8">
+            <strong data-text="rate38">3.8%</strong>
+            <small data-text="rate38Sub">Lodging</small>
+          </button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="amount" class="label" data-text="amountLabel">Amount (CHF)</label>
+        <div class="stepper">
+          <button id="amountDown" type="button" aria-label="-10">−10</button>
+          <input id="amount" type="number" inputmode="decimal" min="0" max="100000000" step="0.05" value="108.10">
+          <button id="amountUp" type="button" aria-label="+10">+10</button>
+        </div>
+        <div class="preset-row" role="group" aria-label="Preset amounts">
+          <button type="button" class="pill-sm" data-preset="100">100</button>
+          <button type="button" class="pill-sm" data-preset="500">500</button>
+          <button type="button" class="pill-sm" data-preset="1000">1'000</button>
+          <button type="button" class="pill-sm" data-preset="5000">5'000</button>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="copySplit" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySplit">Copy split</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+    </section>
+
+    <section class="card threshold-card">
+      <div class="hero-head">
+        <h2 id="thresholdTitle" class="card-title" data-text="thresholdTitle">CHF 100k Registration Check</h2>
+        <span id="thresholdStatusPill" class="status-pill" data-status="exempt">Below threshold</span>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="thresholdSvg" viewBox="0 0 640 94" role="img" aria-label="CHF 100,000 VAT registration threshold meter"></svg>
+      </div>
+
+      <div class="hero-foot">
+        <div>
+          <span id="thresholdHeadroomLabel" class="muted">Headroom to CHF 100,000</span>
+          <strong id="thresholdHeadroomValue" class="num block-val" dir="ltr">CHF 28,000</strong>
+        </div>
+        <span id="thresholdPct" class="muted num" dir="ltr">72.0%</span>
+      </div>
+
+      <div class="field">
+        <label for="turnover" class="label" data-text="turnoverLabel">Annual taxable turnover (CHF)</label>
+        <div class="stepper">
+          <button id="turnoverDown" type="button" aria-label="-5000">−5k</button>
+          <input id="turnover" type="number" inputmode="numeric" min="0" max="10000000" step="1000" value="72000">
+          <button id="turnoverUp" type="button" aria-label="+5000">+5k</button>
+        </div>
+        <input id="turnoverRange" type="range" min="0" max="150000" step="1000" value="72000" aria-label="Annual taxable turnover slider">
+      </div>
+
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <button id="share" type="button" class="btn-share">
+      <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+      <span data-text="share">Share</span>
+    </button>
+
+    <section class="help-section">
+      <h3 data-text="entityHeading">Threshold Entity Type</h3>
+      <div class="rule-list" role="group">
+        <button type="button" class="rule-btn" data-entity="standard" data-text="entityStandard">Standard business (CHF 100,000 / yr)</button>
+        <button type="button" class="rule-btn" data-entity="nonprofit" data-text="entityNonprofit">Non-profit sport / culture / charity (CHF 250,000 / yr)</button>
+      </div>
+      <p data-text="entityNote"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region, 2025–2026 Rates &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=ch-mwst-check&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// (A)-class Switzerland-specific app (CH): UI supports German (de) + English (en).
+// Unsupported primary browser languages fall back to English per webapp-kit/languages.md.
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "CH MWST / VAT",
+    "regionBadge": "CH Only",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help & Rules",
+    "close": "Close",
+    "share": "Share",
+    "shareCopied": "Link copied.",
+    "shareFailed": "Unable to share or copy the link.",
+    "modeLabel": "Calculation direction",
+    "modeGrossToNet": "Gross → Net (Incl. → Excl.)",
+    "modeNetToGross": "Net → Gross (Excl. → Incl.)",
+    "heroNetLabel": "Net amount (excl. MWST)",
+    "heroGrossLabel": "Gross amount (incl. MWST)",
+    "vatInline": "MWST {rate}%: CHF {vat}",
+    "rateLabel": "Swiss VAT rate (2025–2026)",
+    "rate81": "8.1%",
+    "rate81Sub": "Standard",
+    "rate26": "2.6%",
+    "rate26Sub": "Reduced",
+    "rate38": "3.8%",
+    "rate38Sub": "Lodging",
+    "amountLabel": "Amount (CHF)",
+    "bdNet": "Net (excl.)",
+    "bdVat": "MWST ({rate}%)",
+    "bdGross": "Gross (incl.)",
+    "copySplit": "Copy split",
+    "copied": "Split summary copied.",
+    "copyFallback": "Copy failed. Please select and copy from screen.",
+    "reset": "Reset",
+    "resetDone": "Inputs reset.",
+    "undo": "Undo",
+    "thresholdTitle": "CHF 100k Registration Check",
+    "thresholdTitleNonprofit": "CHF 250k Non-Profit Check",
+    "statusExempt": "Below threshold (Exempt)",
+    "statusApproaching": "Approaching threshold",
+    "statusMandatory": "Mandatory VAT (≥ limit)",
+    "turnoverLabel": "Annual taxable turnover (CHF)",
+    "headroomLabel": "Headroom to {limit}",
+    "overByLabel": "Over {limit} by",
+    "pctOfLimit": "{pct}% of threshold",
+    "disclaimerShort": "Local estimate only (CH 2025–2026 rates & Art. 10 MWSTG). Not official tax, legal, or financial advice.",
+    "entityHeading": "Threshold Entity Type",
+    "entityStandard": "Standard business (CHF 100,000 / yr)",
+    "entityNonprofit": "Non-profit sport / culture / charity (CHF 250,000 / yr)",
+    "entityNote": "Under Art. 10 Abs. 2 MWSTG, mandatory VAT registration starts at CHF 100,000 worldwide taxable turnover within 1 year (CHF 250,000 for qualifying non-profit sports/cultural associations and charitable institutions).",
+    "regionHeading": "Applicable Region, 2025–2026 Rates & Disclaimer",
+    "regionNotice": "Built exclusively for Swiss VAT (MWST / TVA / IVA, Switzerland / CH). Uses official Swiss Federal Tax Administration (ESTV) statutory rates effective 1 Jan 2024–2026: 8.1% standard (Normalsatz), 2.6% reduced (food, books, medication), and 3.8% accommodation (Beherbergung). Calculations run 100% locally for reference only — not official legal, tax, or financial advice.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "moreApps": "More apps by TaiOne ↗",
+    "moreAppsAria": "More apps by TaiOne (opens in a new tab)",
+    "feedback": "Report issue / suggestion / wish",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "summaryTemplate": "CH MWST / VAT ({rate}% · {mode})\nNet (excl.): CHF {net}\nMWST ({rate}%): CHF {vat}\nGross (incl.): CHF {gross}\nTurnover check: CHF {turnover} / {limit} ({status})"
+  },
+  "de": {
+    "name": "Deutsch",
+    "appTitle": "CH MWST-Rechner",
+    "regionBadge": "Nur CH",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe & Regeln",
+    "close": "Schließen",
+    "share": "Teilen",
+    "shareCopied": "Link kopiert.",
+    "shareFailed": "Link konnte nicht geteilt oder kopiert werden.",
+    "modeLabel": "Berechnungsrichtung",
+    "modeGrossToNet": "Brutto → Netto (inkl. → exkl.)",
+    "modeNetToGross": "Netto → Brutto (exkl. → inkl.)",
+    "heroNetLabel": "Nettobetrag (exkl. MWST)",
+    "heroGrossLabel": "Bruttobetrag (inkl. MWST)",
+    "vatInline": "MWST {rate}%: CHF {vat}",
+    "rateLabel": "Schweizer MWST-Satz (2025–2026)",
+    "rate81": "8.1%",
+    "rate81Sub": "Normalsatz",
+    "rate26": "2.6%",
+    "rate26Sub": "Reduziert",
+    "rate38": "3.8%",
+    "rate38Sub": "Beherbergung",
+    "amountLabel": "Betrag (CHF)",
+    "bdNet": "Netto (exkl.)",
+    "bdVat": "MWST ({rate}%)",
+    "bdGross": "Brutto (inkl.)",
+    "copySplit": "Aufteilung kopieren",
+    "copied": "Zusammenfassung kopiert.",
+    "copyFallback": "Kopieren fehlgeschlagen. Bitte Wert direkt markieren.",
+    "reset": "Zurücksetzen",
+    "resetDone": "Eingaben zurückgesetzt.",
+    "undo": "Rückgängig",
+    "thresholdTitle": "CHF-100'000-Steuerpflicht-Check",
+    "thresholdTitleNonprofit": "CHF-250'000-Check (Gemeinnützig)",
+    "statusExempt": "Unter Grenze (Befreit)",
+    "statusApproaching": "Nahe an Grenze",
+    "statusMandatory": "MWST-pflichtig (≥ Grenze)",
+    "turnoverLabel": "Steuerbarer Jahresumsatz (CHF)",
+    "headroomLabel": "Spielraum bis {limit}",
+    "overByLabel": "Über {limit} um",
+    "pctOfLimit": "{pct}% der Grenze",
+    "disclaimerShort": "Nur lokale Richtwerte (CH-Sätze 2025–2026 & Art. 10 MWSTG). Keine offizielle Steuer-, Rechts- oder Finanzberatung.",
+    "entityHeading": "Umsatzgrenze nach Rechtsform",
+    "entityStandard": "Reguläres Unternehmen (CHF 100'000 / Jahr)",
+    "entityNonprofit": "Sport-/Kulturverein & gemeinnützig (CHF 250'000 / Jahr)",
+    "entityNote": "Nach Art. 10 Abs. 2 MWSTG beginnt die obligatorische Steuerpflicht ab CHF 100'000 weltweitem steuerbarem Umsatz pro Jahr (CHF 250'000 für nicht gewinnorientierte Sport-/Kulturvereine und gemeinnützige Institutionen).",
+    "regionHeading": "Geltungsbereich, Sätze 2025–2026 & Haftungsausschluss",
+    "regionNotice": "Ausschließlich für die Schweizer Mehrwertsteuer (Schweiz / CH). Basiert auf den offiziellen ESTV-Sätzen ab 1. Januar 2024 bis 2026: 8.1% Normalsatz, 2.6% reduzierter Satz (Lebensmittel, Bücher, Medikamente) und 3.8% Sondersatz für Beherbergung. Alle Berechnungen laufen 100% lokal als unverbindliche Orientierung — keine offizielle Rechts-, Steuer- oder Finanzberatung.",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "moreApps": "Weitere Apps von TaiOne ↗",
+    "moreAppsAria": "Weitere Apps von TaiOne (öffnet in einem neuen Tab)",
+    "feedback": "Problem melden / Vorschlag / Wunsch",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    "summaryTemplate": "CH MWST-Rechner ({rate}% · {mode})\nNetto (exkl.): CHF {net}\nMWST ({rate}%): CHF {vat}\nBrutto (inkl.): CHF {gross}\nUmsatz-Check: CHF {turnover} / {limit} ({status})"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base] = String(tag).toLowerCase().replaceAll('_', '-').split('-');
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Swiss MWST / VAT calculation engine (ESTV 2025-2026 statutory rates, effective since 1 Jan 2024).
+// All amounts in CHF with Rappen (0.01 CHF) precision.
+const VAT_RATES = Object.freeze([8.1, 2.6, 3.8]);
+const THRESHOLD_STANDARD = 100000;
+const THRESHOLD_NONPROFIT = 250000;
+const APPROACHING_RATIO = 0.80;
+
+function roundCents(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return 0;
+  return Math.round((n + Math.sign(n) * Number.EPSILON) * 100) / 100;
+}
+
+function clampNumber(val, min, max, fallback) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+function normalizeRate(rate) {
+  const n = Number(rate);
+  for (const valid of VAT_RATES) {
+    if (Math.abs(n - valid) < 0.001) return valid;
+  }
+  return 8.1;
+}
+
+function normalizeConfig(input = {}) {
+  const mode = input.mode === 'netToGross' ? 'netToGross' : 'grossToNet';
+  const rate = normalizeRate(input.rate);
+  const amount = roundCents(clampNumber(input.amount, 0, 100000000, 108.10));
+  const turnover = Math.round(clampNumber(input.turnover, 0, 10000000, 72000));
+  const entityType = input.entityType === 'nonprofit' ? 'nonprofit' : 'standard';
+  return { mode, rate, amount, turnover, entityType };
+}
+
+function computeVatSplit(config = {}) {
+  const cfg = normalizeConfig(config);
+  const factor = 1 + cfg.rate / 100;
+  let net = 0;
+  let vat = 0;
+  let gross = 0;
+
+  if (cfg.mode === 'grossToNet') {
+    gross = cfg.amount;
+    net = roundCents(gross / factor);
+    vat = roundCents(gross - net);
+  } else {
+    net = cfg.amount;
+    vat = roundCents(net * (cfg.rate / 100));
+    gross = roundCents(net + vat);
+  }
+
+  const primaryOutput = cfg.mode === 'grossToNet' ? net : gross;
+  const vatSharePct = gross > 0 ? Math.round((vat / gross) * 1000) / 10 : 0;
+  const netSharePct = gross > 0 ? Math.round((100 - vatSharePct) * 10) / 10 : 100;
+
+  return {
+    config: cfg,
+    mode: cfg.mode,
+    rate: cfg.rate,
+    net,
+    vat,
+    gross,
+    primaryOutput,
+    vatSharePct,
+    netSharePct
+  };
+}
+
+function computeThresholdStatus(config = {}) {
+  const cfg = normalizeConfig(config);
+  const threshold = cfg.entityType === 'nonprofit' ? THRESHOLD_NONPROFIT : THRESHOLD_STANDARD;
+  const turnover = cfg.turnover;
+  const ratio = threshold > 0 ? turnover / threshold : 0;
+  const pct = Math.round(ratio * 1000) / 10;
+  const remaining = Math.max(0, Math.round(threshold - turnover));
+  const overBy = Math.max(0, Math.round(turnover - threshold));
+
+  let status = 'exempt';
+  if (turnover >= threshold) status = 'mandatory';
+  else if (ratio >= APPROACHING_RATIO) status = 'approaching';
+
+  return {
+    entityType: cfg.entityType,
+    threshold,
+    turnover,
+    ratio,
+    pct,
+    remaining,
+    overBy,
+    status
+  };
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    VAT_RATES,
+    THRESHOLD_STANDARD,
+    THRESHOLD_NONPROFIT,
+    APPROACHING_RATIO,
+    roundCents,
+    normalizeConfig,
+    computeVatSplit,
+    computeThresholdStatus
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const storageKey = 'ch-mwst-check.language';
+const stateKey = 'ch-mwst-check.state.v1';
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastText = el('toastText');
+const undoBtn = el('undoBtn');
+
+const DEFAULT_STATE = Object.freeze({
+  schemaVersion: 1,
+  mode: 'grossToNet',
+  rate: 8.1,
+  amount: 108.10,
+  turnover: 72000,
+  entityType: 'standard'
+});
+
+let state = loadState();
+let lastUndoSnapshot = null;
+let toastTimer = 0;
+
+function showToast(message, options = {}) {
+  if (!toast || !toastText) return;
+  const durationMs = options.durationMs ?? 1800;
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  if (options.canUndo && undoBtn) {
+    undoBtn.hidden = false;
+    toast.classList.add('has-action');
+  } else if (undoBtn) {
+    undoBtn.hidden = true;
+    toast.classList.remove('has-action');
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show', 'has-action');
+    if (undoBtn) undoBtn.hidden = true;
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('archive:ch-mwst-check:v001:' + stateKey);
+    if (!raw) return normalizeConfig(DEFAULT_STATE);
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
+    return normalizeConfig(parsed);
+  } catch {
+    return normalizeConfig(DEFAULT_STATE);
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('archive:ch-mwst-check:v001:' + stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+  } catch {
+    // Ignore storage quota or private mode restrictions cleanly.
+  }
+}
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem('archive:ch-mwst-check:v001:' + storageKey)); } catch {}
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function formatChf(amount, decimals = 2) {
+  const num = Number(amount) || 0;
+  const fixed = num.toFixed(decimals);
+  const [intPart, decPart] = fixed.split('.');
+  const grouped = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, "'");
+  return 'CHF ' + (decimals > 0 ? grouped + '.' + decPart : grouped);
+}
+
+function formatChfShort(amount) {
+  const k = Math.round(amount / 1000);
+  return 'CHF ' + k + 'k';
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = 'ltr';
+  document.title = t.appTitle;
+  el('appTitle').textContent = t.appTitle;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) {
+    const node = el(id);
+    if (node) node.setAttribute('aria-label', t[id]);
+  }
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (Object.hasOwn(t, key)) node.textContent = t[key];
+  }
+  const moreApps = el('moreApps');
+  if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'ch-mwst-check', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  render();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem('archive:ch-mwst-check:v001:' + storageKey, choice);
+    else localStorage.removeItem('archive:ch-mwst-check:v001:' + storageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+el('help').onclick = () => dialog.showModal();
+
+const shareBtn = el('share');
+if (shareBtn) {
+  shareBtn.onclick = async () => {
+    const t = messages[currentLang()];
+    const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+    const title = document.title;
+    const summary = url ? `${title} — ${url}` : title;
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share(url ? { title, text: title, url } : { title, text: title });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(summary);
+        showToast(t.shareCopied);
+        return;
+      }
+    } catch {}
+    showToast(t.shareFailed);
+  };
+}
+
+function svgEl(tag, attrs = {}, text = '') {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  if (text) node.textContent = text;
+  return node;
+}
+
+function renderThresholdMeter(thresh) {
+  const svg = el('thresholdSvg');
+  if (!svg) return;
+  const W = 640;
+  const H = 94;
+  const padL = 20;
+  const padR = 20;
+  const trackW = W - padL - padR;
+  const trackY = 38;
+  const trackH = 18;
+  const maxAxis = thresh.threshold === 250000 ? 320000 : 140000;
+
+  const xOf = val => padL + (Math.min(maxAxis, Math.max(0, val)) / maxAxis) * trackW;
+  const fillColor = thresh.status === 'mandatory' ? '#a63429'
+    : thresh.status === 'approaching' ? '#9a5b13' : '#2f5746';
+
+  const nodes = [];
+
+  // Track background
+  nodes.push(svgEl('rect', {
+    x: padL, y: trackY, width: trackW, height: trackH, rx: 9,
+    fill: '#e2e0d5'
+  }));
+
+  // 80% warning zone tint up to threshold
+  const xWarn = xOf(thresh.threshold * 0.8);
+  const xLimit = xOf(thresh.threshold);
+  nodes.push(svgEl('rect', {
+    x: xWarn, y: trackY, width: Math.max(0, xLimit - xWarn), height: trackH,
+    fill: '#9a5b13', 'fill-opacity': 0.14
+  }));
+
+  // Filled turnover progress bar
+  const fillW = Math.max(0, xOf(thresh.turnover) - padL);
+  if (fillW > 0) {
+    nodes.push(svgEl('rect', {
+      x: padL, y: trackY, width: fillW, height: trackH, rx: 9,
+      fill: fillColor
+    }));
+  }
+
+  // Mandatory threshold vertical marker
+  nodes.push(svgEl('line', {
+    x1: xLimit, y1: 16, x2: xLimit, y2: trackY + trackH + 10,
+    stroke: '#252f28', 'stroke-width': 2.2
+  }));
+  nodes.push(svgEl('text', {
+    x: xLimit, y: 13, 'text-anchor': 'middle', fill: '#252f28',
+    'font-size': 12, 'font-weight': 700
+  }, formatChfShort(thresh.threshold)));
+
+  // Axis ticks
+  const ticks = thresh.threshold === 250000
+    ? [0, 100000, 200000, 250000, 320000]
+    : [0, 50000, 100000, 140000];
+  for (const tk of ticks) {
+    const tx = xOf(tk);
+    const anchor = tk === 0 ? 'start' : tk === maxAxis ? 'end' : 'middle';
+    nodes.push(svgEl('text', {
+      x: tx, y: H - 10, 'text-anchor': anchor, fill: '#5b665e', 'font-size': 11
+    }, tk === 0 ? '0' : (tk / 1000) + 'k'));
+  }
+
+  svg.replaceChildren(...nodes);
+}
+
+function render() {
+  const code = currentLang();
+  const t = messages[code];
+  const split = computeVatSplit(state);
+  const thresh = computeThresholdStatus(state);
+  state = split.config;
+
+  // Hero split section
+  el('heroLabel').textContent = state.mode === 'grossToNet' ? t.heroNetLabel : t.heroGrossLabel;
+  el('ratePill').textContent = state.rate.toFixed(1) + '%';
+  el('primaryAmount').textContent = formatChf(split.primaryOutput, 2);
+  el('vatInline').textContent = t.vatInline
+    .replace('{rate}', state.rate.toFixed(1))
+    .replace('{vat}', split.vat.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, "'"));
+
+  el('barNet').style.width = split.netSharePct + '%';
+  el('barVat').style.width = split.vatSharePct + '%';
+
+  el('bdNet').textContent = formatChf(split.net, 2);
+  el('bdVatLabel').textContent = t.bdVat.replace('{rate}', state.rate.toFixed(1));
+  el('bdVat').textContent = formatChf(split.vat, 2);
+  el('bdGross').textContent = formatChf(split.gross, 2);
+
+  // Segmented pressed states
+  for (const btn of document.querySelectorAll('[data-mode]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.mode === state.mode));
+  }
+  for (const btn of document.querySelectorAll('[data-rate]')) {
+    btn.setAttribute('aria-pressed', String(Math.abs(Number(btn.dataset.rate) - state.rate) < 0.001));
+  }
+  for (const btn of document.querySelectorAll('[data-entity]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.entity === state.entityType));
+  }
+
+  // Inputs sync without clobbering active typing
+  const amountInput = el('amount');
+  if (document.activeElement !== amountInput) amountInput.value = state.amount.toFixed(2);
+  const turnoverInput = el('turnover');
+  if (document.activeElement !== turnoverInput) turnoverInput.value = String(state.turnover);
+
+  const range = el('turnoverRange');
+  const maxSlider = state.entityType === 'nonprofit' ? 320000 : 140000;
+  range.max = String(maxSlider);
+  range.value = String(Math.min(maxSlider, state.turnover));
+
+  // Threshold section
+  el('thresholdTitle').textContent = state.entityType === 'nonprofit' ? t.thresholdTitleNonprofit : t.thresholdTitle;
+  const statusPill = el('thresholdStatusPill');
+  const statusMap = {
+    exempt: t.statusExempt,
+    approaching: t.statusApproaching,
+    mandatory: t.statusMandatory
+  };
+  statusPill.dataset.status = thresh.status;
+  statusPill.textContent = statusMap[thresh.status];
+
+  const limitStr = formatChf(thresh.threshold, 0);
+  if (thresh.overBy > 0 || thresh.status === 'mandatory') {
+    el('thresholdHeadroomLabel').textContent = t.overByLabel.replace('{limit}', limitStr);
+    el('thresholdHeadroomValue').textContent = formatChf(thresh.overBy, 0);
+  } else {
+    el('thresholdHeadroomLabel').textContent = t.headroomLabel.replace('{limit}', limitStr);
+    el('thresholdHeadroomValue').textContent = formatChf(thresh.remaining, 0);
+  }
+  el('thresholdPct').textContent = t.pctOfLimit.replace('{pct}', thresh.pct.toFixed(1));
+
+  renderThresholdMeter(thresh);
+}
+
+// Event wiring
+for (const btn of document.querySelectorAll('[data-mode]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, mode: btn.dataset.mode });
+    saveState();
+    render();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-rate]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, rate: Number(btn.dataset.rate) });
+    saveState();
+    render();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-preset]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, amount: Number(btn.dataset.preset) });
+    saveState();
+    render();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-entity]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, entityType: btn.dataset.entity });
+    saveState();
+    render();
+  };
+}
+
+function updateAmount(next) {
+  state = normalizeConfig({ ...state, amount: Math.max(0, next) });
+  saveState();
+  render();
+}
+
+el('amountDown').onclick = () => updateAmount(state.amount - 10);
+el('amountUp').onclick = () => updateAmount(state.amount + 10);
+el('amount').oninput = () => {
+  const v = Number(el('amount').value);
+  if (Number.isFinite(v) && v >= 0) updateAmount(v);
+};
+el('amount').onblur = () => { el('amount').value = state.amount.toFixed(2); };
+
+function updateTurnover(next) {
+  state = normalizeConfig({ ...state, turnover: Math.max(0, next) });
+  saveState();
+  render();
+}
+
+el('turnoverDown').onclick = () => updateTurnover(state.turnover - 5000);
+el('turnoverUp').onclick = () => updateTurnover(state.turnover + 5000);
+el('turnover').oninput = () => {
+  const v = Number(el('turnover').value);
+  if (Number.isFinite(v) && v >= 0) updateTurnover(v);
+};
+el('turnover').onblur = () => { el('turnover').value = String(state.turnover); };
+el('turnoverRange').oninput = () => updateTurnover(Number(el('turnoverRange').value));
+
+el('copySplit').onclick = async () => {
+  const t = messages[currentLang()];
+  const split = computeVatSplit(state);
+  const thresh = computeThresholdStatus(state);
+  const statusMap = {
+    exempt: t.statusExempt,
+    approaching: t.statusApproaching,
+    mandatory: t.statusMandatory
+  };
+  const summary = t.summaryTemplate
+    .replaceAll('{rate}', state.rate.toFixed(1))
+    .replace('{mode}', state.mode === 'grossToNet' ? t.modeGrossToNet : t.modeNetToGross)
+    .replace('{net}', split.net.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, "'"))
+    .replace('{vat}', split.vat.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, "'"))
+    .replace('{gross}', split.gross.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, "'"))
+    .replace('{turnover}', formatChf(thresh.turnover, 0).replace('CHF ', ''))
+    .replace('{limit}', formatChf(thresh.threshold, 0))
+    .replace('{status}', statusMap[thresh.status]);
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(summary);
+      showToast(t.copied);
+      return;
+    }
+  } catch {}
+  showToast(t.copyFallback);
+};
+
+el('resetBtn').onclick = () => {
+  lastUndoSnapshot = { ...state };
+  state = normalizeConfig(DEFAULT_STATE);
+  saveState();
+  render();
+  showToast(messages[currentLang()].resetDone, { durationMs: 4200, canUndo: true });
+};
+
+undoBtn.onclick = () => {
+  if (!lastUndoSnapshot) return;
+  state = normalizeConfig(lastUndoSnapshot);
+  lastUndoSnapshot = null;
+  saveState();
+  render();
+  clearTimeout(toastTimer);
+  toast.classList.remove('show', 'has-action');
+  undoBtn.hidden = true;
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+};
+
+document.addEventListener('keydown', event => {
+  if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!dialog.open) {
+      event.preventDefault();
+      dialog.showModal();
+    }
+  }
+});
+
+window.addEventListener('error', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+window.addEventListener('unhandledrejection', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+
+translate();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'ch-mwst-check-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>

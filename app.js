@@ -247,14 +247,14 @@ function render() {
   el('ratePill').textContent = state.rate.toFixed(1) + '%';
   el('primaryAmount').textContent = formatChf(split.primaryOutput, 2);
   el('vatInline').textContent = t.vatInline
-    .replace('{rate}', state.rate.toFixed(1))
+    .replaceAll('{rate}', state.rate.toFixed(1))
     .replace('{vat}', split.vat.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, "'"));
 
   el('barNet').style.width = split.netSharePct + '%';
   el('barVat').style.width = split.vatSharePct + '%';
 
   el('bdNet').textContent = formatChf(split.net, 2);
-  el('bdVatLabel').textContent = t.bdVat.replace('{rate}', state.rate.toFixed(1));
+  el('bdVatLabel').textContent = t.bdVat.replaceAll('{rate}', state.rate.toFixed(1));
   el('bdVat').textContent = formatChf(split.vat, 2);
   el('bdGross').textContent = formatChf(split.gross, 2);
 
