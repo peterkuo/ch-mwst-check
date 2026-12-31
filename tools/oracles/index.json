@@ -1,0 +1,491 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "ch-mwst-check",
+  "cases": [
+    {
+      "id": "CH-MWST-SPEC-1-ADD-81-1000",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "ch-mwst-2024-2026",
+      "sourceRefs": [
+        "ESTV-MWST-2024-2026",
+        "docs/LAW-SPEC.md#Case-1"
+      ],
+      "input": {
+        "mode": "netToGross",
+        "rate": "8.1",
+        "amount": "1000.00",
+        "turnover": "100000",
+        "entityType": "standard"
+      },
+      "expected": {
+        "netMinor": "100000",
+        "vatMinor": "8100",
+        "grossMinor": "108100",
+        "primaryOutputMinor": "108100",
+        "isMandatory": true,
+        "thresholdStatus": "mandatory"
+      },
+      "derivation": [
+        "net = CHF 1,000.00 (100000 Rappen)",
+        "vat = round_half_up(100000 * 81 / 1000) = 8100 Rappen (CHF 81.00)",
+        "gross = 100000 + 8100 = 108100 Rappen (CHF 1,081.00)",
+        "turnover 100000 >= 100000 -> mandatory"
+      ]
+    },
+    {
+      "id": "CH-MWST-SPEC-2-EXTRACT-81-1081",
+      "kind": "inverse",
+      "origin": "official-example",
+      "ruleVersion": "ch-mwst-2024-2026",
+      "sourceRefs": [
+        "ESTV-MWST-2024-2026",
+        "docs/LAW-SPEC.md#Case-2"
+      ],
+      "input": {
+        "mode": "grossToNet",
+        "rate": "8.1",
+        "amount": "1081.00",
+        "turnover": "72000",
+        "entityType": "standard"
+      },
+      "expected": {
+        "netMinor": "100000",
+        "vatMinor": "8100",
+        "grossMinor": "108100",
+        "primaryOutputMinor": "100000",
+        "remaining": "28000",
+        "overBy": "0",
+        "isMandatory": false,
+        "thresholdStatus": "exempt"
+      },
+      "derivation": [
+        "gross = CHF 1,081.00 (108100 Rappen)",
+        "net = round_half_up(108100 * 1000 / 1081) = 100000 Rappen (CHF 1,000.00)",
+        "vat = 108100 - 100000 = 8100 Rappen (CHF 81.00)",
+        "turnover 72000 < 80000 -> exempt, remaining 28000 CHF"
+      ]
+    },
+    {
+      "id": "CH-MWST-SPEC-3-ADD-26-1000",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "ch-mwst-2024-2026",
+      "sourceRefs": [
+        "ESTV-MWST-2024-2026",
+        "docs/LAW-SPEC.md#Case-3"
+      ],
+      "input": {
+        "mode": "netToGross",
+        "rate": "2.6",
+        "amount": "1000.00",
+        "turnover": "72000",
+        "entityType": "standard"
+      },
+      "expected": {
+        "netMinor": "100000",
+        "vatMinor": "2600",
+        "grossMinor": "102600",
+        "primaryOutputMinor": "102600"
+      },
+      "derivation": [
+        "net = CHF 1,000.00 (100000 Rappen)",
+        "vat = round_half_up(100000 * 26 / 1000) = 2600 Rappen (CHF 26.00)",
+        "gross = 100000 + 2600 = 102600 Rappen (CHF 1,026.00)"
+      ]
+    },
+    {
+      "id": "CH-MWST-SPEC-4-ADD-38-500",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "ch-mwst-2024-2026",
+      "sourceRefs": [
+        "ESTV-MWST-2024-2026",
+        "docs/LAW-SPEC.md#Case-4"
+      ],
+      "input": {
+        "mode": "netToGross",
+        "rate": "3.8",
+        "amount": "500.00",
+        "turnover": "72000",
+        "entityType": "standard"
+      },
+      "expected": {
+        "netMinor": "50000",
+        "vatMinor": "1900",
+        "grossMinor": "51900",
+        "primaryOutputMinor": "51900"
+      },
+      "derivation": [
+        "net = CHF 500.00 (50000 Rappen)",
+        "vat = round_half_up(50000 * 38 / 1000) = 1900 Rappen (CHF 19.00)",
+        "gross = 50000 + 1900 = 51900 Rappen (CHF 519.00)"
+      ]
+    },
+    {
+      "id": "CH-MWST-SPEC-5A-TURNOVER-100K",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "ch-mwst-2024-2026",
+      "sourceRefs": [
+        "ESTV-Art10-MWSTG",
+        "docs/LAW-SPEC.md#Case-5"
+      ],
+      "input": {
+        "mode": "grossToNet",
+        "rate": "8.1",
+        "amount": "108.10",
+        "turnover": "100000",
+        "entityType": "standard"
+      },
+      "expected": {
+        "threshold": "100000",
+        "remaining": "0",
+        "overBy": "0",
+        "thresholdPctTenths": "1000",
+        "isMandatory": true,
+        "thresholdStatus": "mandatory"
+      },
+      "derivation": [
+        "Art. 10 Abs. 2 MWSTG: >= CHF 100,000 triggers mandatory VAT registration",
+        "turnover = 100000 -> mandatory, remaining = 0, overBy = 0, pct = 100.0%"
+      ]
+    },
+    {
+      "id": "CH-MWST-SPEC-5B-TURNOVER-99999",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "ch-mwst-2024-2026",
+      "sourceRefs": [
+        "ESTV-Art10-MWSTG",
+        "docs/LAW-SPEC.md#Case-5"
+      ],
+      "input": {
+        "mode": "grossToNet",
+        "rate": "8.1",
+        "amount": "108.10",
+        "turnover": "99999",
+        "entityType": "standard"
+      },
+      "expected": {
+        "threshold": "100000",
+        "remaining": "1",
+        "overBy": "0",
+        "thresholdPctTenths": "1000",
+        "isMandatory": false,
+        "thresholdStatus": "approaching"
+      },
+      "derivation": [
+        "99999 < 100000 -> exempt from mandatory registration (isMandatory = false)",
+        "99999 >= 80000 (80% warning zone) -> approaching, remaining = 1 CHF"
+      ]
+    },
+    {
+      "id": "CH-MWST-EXTRACT-81-100-RECON",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "ch-mwst-2024-2026",
+      "sourceRefs": [
+        "ch-mwst-check/tools/verify.mjs"
+      ],
+      "input": {
+        "mode": "grossToNet",
+        "rate": "8.1",
+        "amount": "100.00",
+        "turnover": "80000",
+        "entityType": "standard"
+      },
+      "expected": {
+        "netMinor": "9251",
+        "vatMinor": "749",
+        "grossMinor": "10000",
+        "vatSharePctTenths": "75",
+        "netSharePctTenths": "925",
+        "remaining": "20000",
+        "thresholdPctTenths": "800",
+        "thresholdStatus": "approaching"
+      },
+      "derivation": [
+        "10000 * 1000 / 1081 = 9250.6938... -> round_half_up = 9251 Rappen (CHF 92.51)",
+        "vat = 10000 - 9251 = 749 Rappen (CHF 7.49); check 9251 + 749 === 10000",
+        "vatSharePct = round_half_up(749 * 1000 / 10000) = 75 (7.5%); netSharePct = 925 (92.5%)",
+        "turnover 80000 === 80% of 100000 -> approaching"
+      ]
+    },
+    {
+      "id": "CH-MWST-EXTRACT-38-519",
+      "kind": "inverse",
+      "origin": "historical-regression",
+      "ruleVersion": "ch-mwst-2024-2026",
+      "sourceRefs": [
+        "ch-mwst-check/tools/verify.mjs"
+      ],
+      "input": {
+        "mode": "grossToNet",
+        "rate": "3.8",
+        "amount": "519.00",
+        "turnover": "79999",
+        "entityType": "standard"
+      },
+      "expected": {
+        "netMinor": "50000",
+        "vatMinor": "1900",
+        "grossMinor": "51900",
+        "remaining": "20001",
+        "thresholdStatus": "exempt"
+      },
+      "derivation": [
+        "51900 * 1000 / 1038 = 50000 Rappen (CHF 500.00)",
+        "vat = 51900 - 50000 = 1900 Rappen (CHF 19.00)",
+        "turnover 79999 < 80000 -> exempt, remaining 20001 CHF"
+      ]
+    },
+    {
+      "id": "CH-MWST-ZERO-AMOUNT",
+      "kind": "boundary",
+      "origin": "historical-regression",
+      "ruleVersion": "ch-mwst-2024-2026",
+      "sourceRefs": [
+        "ch-mwst-check/tools/verify.mjs"
+      ],
+      "input": {
+        "mode": "grossToNet",
+        "rate": "8.1",
+        "amount": "0.00",
+        "turnover": "0",
+        "entityType": "standard"
+      },
+      "expected": {
+        "netMinor": "0",
+        "vatMinor": "0",
+        "grossMinor": "0",
+        "vatSharePctTenths": "0",
+        "netSharePctTenths": "1000",
+        "remaining": "100000",
+        "thresholdPctTenths": "0",
+        "thresholdStatus": "exempt"
+      },
+      "derivation": [
+        "Zero gross yields 0 net, 0 VAT, 0.0% VAT share, 100.0% net share without divide-by-zero"
+      ]
+    },
+    {
+      "id": "CH-MWST-NONPROFIT-250K",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "ch-mwst-2024-2026",
+      "sourceRefs": [
+        "ESTV-Art10-MWSTG",
+        "docs/LAW-SPEC.md#S2"
+      ],
+      "input": {
+        "mode": "netToGross",
+        "rate": "2.6",
+        "amount": "250.00",
+        "turnover": "250000",
+        "entityType": "nonprofit"
+      },
+      "expected": {
+        "netMinor": "25000",
+        "vatMinor": "650",
+        "grossMinor": "25650",
+        "threshold": "250000",
+        "remaining": "0",
+        "overBy": "0",
+        "thresholdPctTenths": "1000",
+        "isMandatory": true,
+        "thresholdStatus": "mandatory"
+      },
+      "derivation": [
+        "net = 25000 Rappen, 2.6% VAT = 650 Rappen, gross = 25650 Rappen",
+        "Nonprofit threshold = CHF 250,000; turnover 250000 >= 250000 -> mandatory"
+      ]
+    }
+  ],
+  "r230Probes": {
+    "amount": {
+      "basis": "CH-MWST-AMOUNT-001: Non-negative CHF amount with Rappen (0.01 CHF) precision up to CHF 100,000,000.00",
+      "digits": 2,
+      "decimal": ".",
+      "group": ",",
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "min": "0",
+      "max": "10000000000",
+      "grouped": [
+        "1,081.00",
+        108100
+      ],
+      "extra": [
+        [
+          "100.005",
+          null
+        ],
+        [
+          "1,23",
+          null
+        ],
+        [
+          "１０８.１０",
+          10810
+        ],
+        [
+          "-10.00",
+          null
+        ],
+        [
+          "100000000.01",
+          null
+        ],
+        [
+          "9007199254740992",
+          null
+        ]
+      ]
+    },
+    "fields": {
+      "amountField": {
+        "basis": "CH-MWST-FIELD-AMOUNT: Invalid CHF amount retracts calculated net output and recovers cleanly",
+        "field": "amount",
+        "outputId": "netMinor",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "1081.00",
+          100000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "100.123",
+            null
+          ],
+          [
+            "1,2,3",
+            null
+          ],
+          [
+            "100000000.01",
+            null
+          ],
+          [
+            "0",
+            0
+          ],
+          [
+            "1,081.00",
+            100000
+          ]
+        ]
+      },
+      "turnoverField": {
+        "basis": "CH-MWST-FIELD-TURNOVER: Invalid annual turnover retracts turnover check output and recovers cleanly",
+        "field": "turnover",
+        "outputId": "turnover",
+        "evaluationDate": "2026-06-01",
+        "valid": [
+          "72000",
+          72000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-100",
+            null
+          ],
+          [
+            "72000.5",
+            null
+          ],
+          [
+            "10000001",
+            null
+          ],
+          [
+            "0",
+            0
+          ],
+          [
+            "100,000",
+            100000
+          ]
+        ]
+      }
+    },
+    "boundaries": {
+      "standardThresholdBoundary": {
+        "basis": "CH-MWST-THRESHOLD-100K: Art. 10 Abs. 2 MWSTG CHF 100,000 mandatory registration boundary",
+        "field": "turnover",
+        "outputId": "thresholdStatus",
+        "evaluationDate": "2026-06-01",
+        "before": [
+          "99999",
+          "approaching"
+        ],
+        "at": [
+          "100000",
+          "mandatory"
+        ],
+        "after": [
+          "100001",
+          "mandatory"
+        ]
+      },
+      "standardApproachingBoundary": {
+        "basis": "CH-MWST-THRESHOLD-80PCT: 80% warning band boundary at CHF 80,000 for standard entity",
+        "field": "turnover",
+        "outputId": "thresholdStatus",
+        "evaluationDate": "2026-06-01",
+        "before": [
+          "79999",
+          "exempt"
+        ],
+        "at": [
+          "80000",
+          "approaching"
+        ],
+        "after": [
+          "80001",
+          "approaching"
+        ]
+      },
+      "nonprofitThresholdBoundary": {
+        "basis": "CH-MWST-THRESHOLD-250K: Art. 10 Abs. 2 MWSTG CHF 250,000 nonprofit association boundary",
+        "field": "turnover",
+        "outputId": "thresholdStatus",
+        "evaluationDate": "2026-06-01",
+        "before": [
+          {
+            "entityType": "nonprofit",
+            "turnover": "249999"
+          },
+          "approaching"
+        ],
+        "at": [
+          {
+            "entityType": "nonprofit",
+            "turnover": "250000"
+          },
+          "mandatory"
+        ],
+        "after": [
+          {
+            "entityType": "nonprofit",
+            "turnover": "250001"
+          },
+          "mandatory"
+        ]
+      }
+    }
+  }
+}

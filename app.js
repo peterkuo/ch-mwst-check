@@ -3,6 +3,12 @@
 const el = id => document.getElementById(id);
 const storageKey = 'ch-mwst-check.language';
 const stateKey = 'ch-mwst-check.state.v1';
+const stateV2Key = 'ch-mwst-check.state.v2';
+const storageAdapter = {
+  getItem: k => { try { return localStorage.getItem(k); } catch { return null; } },
+  setItem: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
+  removeItem: k => { try { localStorage.removeItem(k); } catch {} }
+};
 const language = el('language');
 const dialog = document.querySelector('dialog');
 const toast = el('toast');
@@ -50,6 +56,8 @@ function showToast(message, options = {}) {
 
 function loadState() {
   try {
+    const mig = migrateLegacyStorage(storageAdapter);
+    if (mig && mig.state) return normalizeConfig(mig.state);
     const raw = localStorage.getItem(stateKey);
     if (!raw) return normalizeConfig(DEFAULT_STATE);
     const parsed = JSON.parse(raw);
@@ -62,7 +70,12 @@ function loadState() {
 
 function saveState() {
   try {
-    localStorage.setItem(stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+    const v2 = transformV1ToV2(state);
+    localStorage.setItem(stateV2Key, JSON.stringify(v2));
+    const proj = projectV2ToV1(v2);
+    if (proj && proj.lossless) {
+      localStorage.setItem(stateKey, JSON.stringify(proj.v1State));
+    }
   } catch {
     // Ignore storage quota or private mode restrictions cleanly.
   }
@@ -152,8 +165,8 @@ if (shareBtn) {
       }
     }
     try {
-      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-        await navigator.clipboard.writeText(summary);
+      if ((navigator.clipboard?.writeText || typeof document.execCommand === 'function')) {
+        await copyWithSelection(summary);
         showToast(t.shareCopied);
         return;
       }
@@ -174,12 +187,12 @@ function renderThresholdMeter(thresh) {
   if (!svg) return;
   const W = 640;
   const H = 94;
-  const padL = 20;
-  const padR = 20;
+  const padL = 10;
+  const padR = 10;
   const trackW = W - padL - padR;
   const trackY = 38;
   const trackH = 18;
-  const maxAxis = thresh.threshold === 250000 ? 320000 : 140000;
+  const maxAxis = thresh.threshold === 250000 ? 320000 : 150000;
 
   const xOf = val => padL + (Math.min(maxAxis, Math.max(0, val)) / maxAxis) * trackW;
   const fillColor = thresh.status === 'mandatory' ? '#a63429'
@@ -223,7 +236,7 @@ function renderThresholdMeter(thresh) {
   // Axis ticks
   const ticks = thresh.threshold === 250000
     ? [0, 100000, 200000, 250000, 320000]
-    : [0, 50000, 100000, 140000];
+    : [0, 50000, 100000, 150000];
   for (const tk of ticks) {
     const tx = xOf(tk);
     const anchor = tk === 0 ? 'start' : tk === maxAxis ? 'end' : 'middle';
@@ -235,9 +248,24 @@ function renderThresholdMeter(thresh) {
   svg.replaceChildren(...nodes);
 }
 
+function renderReviewBanner() {
+  const banner = el('reviewBanner');
+  if (!banner) return;
+  const notice = typeof getReviewNotice === 'function' ? getReviewNotice() : null;
+  if (notice && notice.due && LAW_META && LAW_META.reviewDue) {
+    const t = messages[currentLang()];
+    banner.textContent = t.reviewDueNotice.replace('{due}', LAW_META.reviewDue);
+    banner.hidden = false;
+  } else {
+    banner.textContent = '';
+    banner.hidden = true;
+  }
+}
+
 function render() {
   const code = currentLang();
   const t = messages[code];
+  renderReviewBanner();
   const split = computeVatSplit(state);
   const thresh = computeThresholdStatus(state);
   state = split.config;
@@ -276,9 +304,13 @@ function render() {
   if (document.activeElement !== turnoverInput) turnoverInput.value = String(state.turnover);
 
   const range = el('turnoverRange');
-  const maxSlider = state.entityType === 'nonprofit' ? 320000 : 140000;
-  range.max = String(maxSlider);
-  range.value = String(Math.min(maxSlider, state.turnover));
+  const upper = state.entityType === 'nonprofit' ? 320000 : 150000;
+  if (range.dataset.entity !== state.entityType) {
+    range.dataset.entity = state.entityType;
+    range.min = '0';
+    range.max = String(upper);
+  }
+  syncAmountRange(range, state.turnover, 0, upper, 1000);
 
   // Threshold section
   el('thresholdTitle').textContent = state.entityType === 'nonprofit' ? t.thresholdTitleNonprofit : t.thresholdTitle;
@@ -385,8 +417,8 @@ el('copySplit').onclick = async () => {
     .replace('{limit}', formatChf(thresh.threshold, 0))
     .replace('{status}', statusMap[thresh.status]);
   try {
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      await navigator.clipboard.writeText(summary);
+    if ((navigator.clipboard?.writeText || typeof document.execCommand === 'function')) {
+      await copyWithSelection(summary);
       showToast(t.copied);
       return;
     }
@@ -435,3 +467,40 @@ window.addEventListener('unhandledrejection', () => {
 });
 
 translate();
+
+// Anchor the original step at the accepted amount. Keep the window while
+// dragging so the opposite arrow can return to the starting amount.
+function syncAmountRange(range, value, low, high, step) {
+  const ticks = n => Math.floor(n / step + 1e-8);
+  const offset = (value - Number(range.min)) / step;
+  if (Number(range.step) !== step || value < Number(range.min) ||
+      value > Number(range.max) || Math.abs(offset - Math.round(offset)) > 1e-8) {
+    range.step = String(step);
+    range.min = String(+(value - Math.max(0, ticks(value - low)) * step).toFixed(8));
+    range.max = String(+(value + Math.max(0, ticks(high - value)) * step).toFixed(8));
+  }
+  range.value = String(value);
+}
+
+async function copyWithSelection(text) {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+  } catch { /* Try the selected text below. */ }
+  const field = document.createElement('textarea');
+  const focus = document.activeElement;
+  field.value = text;
+  field.readOnly = true;
+  field.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+  try {
+    (document.querySelector('dialog:modal') || document.body).append(field);
+    field.focus({ preventScroll: true });
+    field.select();
+    if (!document.execCommand('copy')) throw new Error('Copy unavailable');
+  } finally {
+    field.remove();
+    focus?.focus({ preventScroll: true });
+  }
+}

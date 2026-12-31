@@ -1,6 +1,6 @@
 # ch-mwst-check 專案知識庫
 
-> 最後壓縮日期：2026-12-27
+> 最後壓縮日期：2027-01-01
 > 本檔為 `ch-mwst-check` 專案專屬知識（純標準 Markdown、隨專案 Git 保存，換任何 AI 皆可無痛接手；壓縮後建議 ≤ 150 行）。完整規則見 `../webapp-kit/docs/KNOWLEDGE.md`。
 
 ## ⚠️ 待裁決衝突／待確認是否過時
@@ -28,10 +28,13 @@
 ## ⭐ 第三層：核心決策與踩坑解法
 
 ### 關鍵決策（為何這樣做）
+- `2027-01-01`｜A 軌 `calculator-kit` 單一引擎同位取代（`v003`）｜以 `docs/LAW-SPEC.md`（`R0-VERIFIED`）為唯一法規來源撰寫 `tools/calculator-kit/descriptor.json` 與 `tools/oracles/index.json`，`calc.js` 改為零公式重複薄殼，並以 `storageAdapter`（逐個 `try/catch` 封裝 `localStorage.getItem/setItem/removeItem`）達成 `v1 <-> v2` 無損遷移回退與 `history.mjs` `fixedHTML` 封存隔離；`stability-lint` 達 `0 error / 0 warn`。
+- `2027-01-01`｜SVG 門檻軸對齊滑桿上限 `150k`｜一般企業 `turnoverRange` `upper` 為 `150000`（`phase6` `CH-MWST-CHECK-P1-001`），將 `#thresholdSvg` `maxAxis` 自 `140000` 對齊至 `150000`，消除桌機視覺上滑桿圓點與 `CHF 100k` 紅線錯位問題。
 - `2026-12-27`｜首版語系 `[de, en]`｜依 Beta 期 `(A)` 類硬地區精簡規範先提供德文與英文（首選不支援回退 `en`），`tools/directory-names.json` 仍補齊全 18 語系；未來轉正前補全 18 語系 UI。
 
 ### 踩坑與解法
-- （目前無）
+- `2027-01-01`｜`history.mjs` `fixedHTML` 與 `stability-lint` `unguarded-storage-write` 雙重約束｜`fixedHTML` 會拒絕任何非 `localStorage.getItem/setItem/removeItem(` 呼叫的裸 `localStorage` 識別字（例如直接傳入 `migrateLegacyStorage(localStorage)`），而 `stability-lint` 亦會警示未包 `try/catch` 的 `localStorage.setItem()`；解法是在 `app.js` 定義每個方法皆包 `try/catch` 的 `storageAdapter` 物件再傳給遷移函式。
+- `2027-01-01`｜`checkLawReviewDue()` 回傳欄位名為 `{ due, localDate }`（非 `reviewRequired`）｜對接 `calc-kit.js` 的 `LAW_META.reviewDue` 檢查時須直接讀取 `.due`。
 
 ### 🚫 故意不做／已否決方案
 - `2026-12-27`｜不做餘額稅率法（Saldosteuersatz）表格｜瑞士各行業 Saldosteuersatz 細項繁多且屬會計申報專業範疇，主頁硬塞會破壞 1 秒拆算體驗。

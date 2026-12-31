@@ -1,0 +1,54 @@
+{
+  "version": "1.0.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "CH-MWST-AMOUNT-001: Non-negative CHF amount with Rappen (0.01 CHF) precision up to CHF 100,000,000.00",
+      "regional": true
+    },
+    "amountField": {
+      "kind": "field",
+      "basis": "CH-MWST-FIELD-AMOUNT: Invalid CHF amount retracts calculated net output and recovers cleanly",
+      "regional": true
+    },
+    "turnoverField": {
+      "kind": "field",
+      "basis": "CH-MWST-FIELD-TURNOVER: Invalid annual turnover retracts turnover check output and recovers cleanly",
+      "regional": true
+    },
+    "standardThresholdBoundary": {
+      "kind": "boundary",
+      "basis": "CH-MWST-THRESHOLD-100K: Art. 10 Abs. 2 MWSTG CHF 100,000 mandatory registration boundary",
+      "regional": true
+    },
+    "standardApproachingBoundary": {
+      "kind": "boundary",
+      "basis": "CH-MWST-THRESHOLD-80PCT: 80% warning band boundary at CHF 80,000 for standard entity",
+      "regional": true
+    },
+    "nonprofitThresholdBoundary": {
+      "kind": "boundary",
+      "basis": "CH-MWST-THRESHOLD-250K: Art. 10 Abs. 2 MWSTG CHF 250,000 nonprofit association boundary",
+      "regional": true
+    }
+  }
+}

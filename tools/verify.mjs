@@ -401,3 +401,62 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
 });
+
+test('single-engine calculator-kit exports LAW_META, reviewDue check, and lossless v1<->v2 storage migration', () => {
+  assert.equal(calc.LAW_META.region, 'CH');
+  assert.equal(calc.LAW_META.taxYear, 2026);
+  assert.equal(calc.LAW_META.effectiveFrom, '2024-01-01');
+  assert.equal(calc.LAW_META.reviewDue, '2027-01-15');
+  assert.ok(calc.LAW_META.authority.includes('ESTV'));
+  assert.match(calc.LAW_META.officialUrl, /^https:\/\/www\.estv\.admin\.ch\//);
+
+  // reviewDue banner flips only after 2027-01-15 without blocking calculations
+  assert.equal(calc.getReviewNotice(new Date('2027-01-01T00:00:00Z')).due, false);
+  assert.equal(calc.getReviewNotice(new Date('2027-01-20T00:00:00Z')).due, true);
+
+  // Strict single-engine evaluate() retracts invalid inputs
+  assert.equal(calc.evaluate({ mode: 'grossToNet', rate: '8.1', amount: '-10.00', turnover: '72000', entityType: 'standard' }).ok, false);
+  assert.equal(calc.evaluate({ mode: 'grossToNet', rate: '8.1', amount: '100.123', turnover: '72000', entityType: 'standard' }).ok, false);
+  const okEval = calc.evaluate({ mode: 'netToGross', rate: '8.1', amount: '1000.00', turnover: '100000', entityType: 'standard' });
+  assert.equal(okEval.ok, true);
+  assert.equal(okEval.vatMinor, '8100');
+  assert.equal(okEval.grossMinor, '108100');
+  assert.equal(okEval.isMandatory, true);
+
+  // Non-destructive v1 -> v2 migration + rollback + re-upgrade drill
+  const store = new Map();
+  const mem = {
+    getItem: k => store.has(k) ? store.get(k) : null,
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: k => store.delete(k)
+  };
+  const v1Initial = { schemaVersion: 1, mode: 'netToGross', rate: 3.8, amount: 500, turnover: 120000, entityType: 'nonprofit' };
+  mem.setItem(calc.STORAGE_KEYS.stateV1, JSON.stringify(v1Initial));
+  const mig1 = calc.migrateLegacyStorage(mem);
+  assert.equal(mig1.status, 'migrated');
+  assert.equal(mig1.state.schemaVersion, 2);
+  assert.equal(mig1.state.rate, 3.8);
+  assert.equal(mig1.state.entityType, 'nonprofit');
+
+  // Mutate in v2 and project losslessly back to v1
+  const editedV2 = { ...mig1.state, amount: 1081.00, turnover: 95000, mode: 'grossToNet', rate: 8.1 };
+  mem.setItem(calc.STORAGE_KEYS.stateV2, JSON.stringify(editedV2));
+  const proj = calc.projectV2ToV1(editedV2);
+  assert.equal(proj.lossless, true);
+  mem.setItem(calc.STORAGE_KEYS.stateV1, JSON.stringify(proj.v1State));
+
+  // Simulate rollback to v1 (drop v2), edit in v1, then re-upgrade to v2
+  mem.removeItem(calc.STORAGE_KEYS.stateV2);
+  mem.setItem(calc.STORAGE_KEYS.stateV1, JSON.stringify({ ...proj.v1State, turnover: 100000 }));
+  const mig2 = calc.migrateLegacyStorage(mem);
+  assert.equal(mig2.status, 'migrated');
+  assert.equal(mig2.state.amount, 1081);
+  assert.equal(mig2.state.turnover, 100000);
+  assert.equal(mig2.state.mode, 'grossToNet');
+
+  // Corrupt existing v2 must NEVER overwrite v1 or v2
+  mem.setItem(calc.STORAGE_KEYS.stateV2, '{corrupt');
+  const corruptRes = calc.migrateLegacyStorage(mem);
+  assert.equal(corruptRes.status, 'corrupt-v2-preserved');
+  assert.equal(mem.getItem(calc.STORAGE_KEYS.stateV2), '{corrupt');
+});
